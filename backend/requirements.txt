@@ -1,0 +1,8 @@
+click>=8.0
+colorama>=0.4
+pdf2docx>=0.5
+python-docx>=1.0
+PyMuPDF>=1.23
+markdown>=3.4
+pywin32>=301
+fpdf2>=2.7

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📄 DocConverter</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #888;
+      font-size: 0.9rem;
+      margin-bottom: 40px;
+    }
+
+    /* Drop Zone */
+    .drop-zone {
+      border: 2px dashed #333;
+      border-radius: 16px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: #1a1a1a;
+      margin-bottom: 24px;
+    }
+
+    .drop-zone:hover { border-color: #555; background: #1e1e1e; }
+    .drop-zone.dragover { border-color: #646cff; background: #1a1a2e; }
+
+    .drop-zone .icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .drop-zone .label {
+      font-size: 1rem;
+      color: #aaa;
+    }
+
+    .drop-zone .label em {
+      color: #646cff;
+      font-style: normal;
+      text-decoration: underline;
+    }
+
+    .drop-zone .filename {
+      margin-top: 12px;
+      font-size: 0.95rem;
+      color: #fff;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .drop-zone .ext-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    .ext-pdf { background: #dc2626; color: #fff; }
+    .ext-docx { background: #2563eb; color: #fff; }
+    .ext-md { background: #16a34a; color: #fff; }
+    .ext-png { background: #8b5cf6; color: #fff; }
+    .ext-jpg { background: #f59e0b; color: #fff; }
+
+    /* Format Picker */
+    .format-section {
+      margin-bottom: 24px;
+    }
+
+    .format-label {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+
+    .format-options {
+      display: flex;
+      gap: 12px;
+    }
+
+    .format-btn {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 2px solid #222;
+      background: #1a1a1a;
+      color: #aaa;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .format-btn:hover { border-color: #444; color: #ddd; }
+    .format-btn.active {
+      border-color: #646cff;
+      background: #1a1a2e;
+      color: #fff;
+    }
+
+    .format-btn .sub {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 400;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    .format-btn.active .sub { color: #8888ff; }
+
+    /* Convert Button */
+    .convert-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      background: #646cff;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      letter-spacing: 0.5px;
+    }
+
+    .convert-btn:hover { background: #535bf2; }
+    .convert-btn:disabled {
+      background: #2a2a2a;
+      color: #555;
+      cursor: not-allowed;
+    }
+
+    .convert-btn.converting {
+      background: #1a1a2e;
+      color: #646cff;
+      cursor: wait;
+    }
+
+    /* Status */
+    .status {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.9rem;
+      min-height: 24px;
+    }
+
+    .status.error { color: #ef4444; }
+    .status.success a {
+      color: #22c55e;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .status.success a:hover { text-decoration: underline; }
+
+    .footer {
+      text-align: center;
+      margin-top: 48px;
+      font-size: 0.75rem;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📄 DocConverter</h1>
+    <p class="subtitle">Convert PDF, DOCX, and Markdown files</p>
+
+    <div class="drop-zone" id="dropZone">
+      <span class="icon">📁</span>
+      <p class="label">Drop file here or <em>browse</em></p>
+      <input type="file" id="fileInput" accept=".pdf,.docx,.md,.markdown,.png,.jpg,.jpeg" hidden>
+      <div id="fileInfo" class="filename" style="display:none"></div>
+    </div>
+
+    <div class="format-section" id="formatSection" style="display:none">
+      <div class="format-label">Convert to</div>
+      <div class="format-options" id="formatOptions"></div>
+    </div>
+
+    <button class="convert-btn" id="convertBtn" disabled>Convert</button>
+
+    <div class="status" id="status"></div>
+
+    <p class="footer">DocConverter v0.1.0 · local only</p>
+  </div>
+
+  <script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const formatSection = document.getElementById('formatSection');
+    const formatOptions = document.getElementById('formatOptions');
+    const convertBtn = document.getElementById('convertBtn');
+    const status = document.getElementById('status');
+
+    let selectedFile = null;
+    let selectedTarget = null;
+
+    const FORMAT_INFO = {
+      'pdf':  { label: 'PDF', cls: 'ext-pdf' },
+      'docx': { label: 'DOCX', cls: 'ext-docx' },
+      'md':   { label: 'Markdown', cls: 'ext-md' },
+      'png':  { label: 'PNG', cls: 'ext-png' },
+      'jpg':  { label: 'JPEG', cls: 'ext-jpg' },
+      'jpeg': { label: 'JPEG', cls: 'ext-jpg' },
+    };
+
+    const CONVERSIONS = {
+      'pdf':  ['docx'],
+      'docx': ['pdf'],
+      'md':   ['docx', 'pdf'],
+      'png':  ['jpg', 'jpeg'],
+      'jpg':  ['png'],
+      'jpeg': ['png'],
+    };
+
+    // --- Drop zone ---
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) selectFile(e.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) selectFile(fileInput.files[0]);
+    });
+
+    // --- File selected ---
+    function selectFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!['pdf', 'docx', 'md', 'markdown', 'png', 'jpg', 'jpeg'].includes(ext)) {
+        showStatus('error', 'Unsupported file type');
+        return;
+      }
+      selectedFile = file;
+      selectedTarget = null;
+      convertBtn.disabled = true;
+
+      const badge = `<span class="ext-badge ${FORMAT_INFO[ext]?.cls || ''}">${ext}</span>`;
+      fileInfo.innerHTML = `${file.name} ${badge}`;
+      fileInfo.style.display = 'block';
+      dropZone.querySelector('.icon').textContent = '✅';
+      dropZone.querySelector('.label').innerHTML = 'File loaded — click to change';
+
+      showStatus('', '');
+
+      // Show format options
+      const key = ext === 'markdown' ? 'md' : ext;
+      const targets = CONVERSIONS[key] || [];
+      formatOptions.innerHTML = '';
+      targets.forEach(t => {
+        const info = FORMAT_INFO[t];
+        const btn = document.createElement('button');
+        btn.className = 'format-btn';
+        btn.innerHTML = `${info.label}<span class="sub">.${key} → .${t}</span>`;
+        btn.onclick = () => selectTarget(t, btn);
+        formatOptions.appendChild(btn);
+      });
+      formatSection.style.display = 'block';
+    }
+
+    function selectTarget(target, btn) {
+      selectedTarget = target;
+      convertBtn.disabled = false;
+      document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // --- Convert ---
+    convertBtn.addEventListener('click', async () => {
+      if (!selectedFile || !selectedTarget) return;
+
+      convertBtn.textContent = 'Converting...';
+      convertBtn.className = 'convert-btn converting';
+      convertBtn.disabled = true;
+      showStatus('', '');
+
+      const form = new FormData();
+      form.append('file', selectedFile);
+      form.append('target', selectedTarget);
+
+      try {
+        const res = await fetch('/api/convert', { method: 'POST', body: form });
+        const data = await res.json();
+
+        if (res.ok) {
+          showStatus('success', `Done — <a href="${data.download_url}" download>Download ${data.filename}</a>`);
+        } else {
+          showStatus('error', data.error || 'Conversion failed');
+        }
+      } catch (e) {
+        showStatus('error', 'Network error — is the server running?');
+      }
+
+      convertBtn.textContent = 'Convert';
+      convertBtn.className = 'convert-btn';
+      convertBtn.disabled = false;
+    });
+
+    function showStatus(cls, msg) {
+      status.className = `status ${cls}`;
+      status.innerHTML = msg;
+    }
+  </script>
+</body>
+</html>
